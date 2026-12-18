@@ -1,0 +1,211 @@
+name: Build EkoHunter Unlimited PRO APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install NPM Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Add & Sync Capacitor Android Platform
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Upgrade Android SDK 35 & Gradle Plugin
+        run: |
+          sed -i 's|distributionUrl=.*|distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-bin.zip|g' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's|com.android.tools.build:gradle:[0-9.]*|com.android.tools.build:gradle:8.7.2|g' android/build.gradle
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 23/g' android/variables.gradle
+          sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 35/g' android/variables.gradle
+          sed -i 's/targetSdkVersion = [0-9]*/targetSdkVersion = 35/g' android/variables.gradle
+          echo "" >> android/gradle.properties
+          echo "android.suppressUnsupportedCompileSdk=35,36" >> android/gradle.properties
+
+      - name: Fix Top & Bottom System Bars (Android 15/16 Safe Area)
+        run: |
+          STYLES="android/app/src/main/res/values/styles.xml"
+          if [ -f "$STYLES" ] && ! grep -q "windowOptOutEdgeToEdgeEnforcement" "$STYLES"; then
+            sed -i 's|<resources>|<resources xmlns:tools="http://schemas.android.com/tools">|g' "$STYLES"
+            sed -i 's|<item name="windowNoTitle">true</item>|<item name="windowNoTitle">true</item>\n        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>|g' "$STYLES"
+          fi
+
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          PKG_LINE=$(grep "^package " "$MAIN_ACT" | head -n 1)
+
+          cat << EOF > "$MAIN_ACT"
+          $PKG_LINE
+
+          import android.graphics.Color;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.DisplayCutout;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.view.Window;
+          import android.view.WindowInsets;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  Window window = getWindow();
+                  WindowCompat.setDecorFitsSystemWindows(window, true);
+                  window.setStatusBarColor(Color.parseColor("#070d19"));
+                  window.setNavigationBarColor(Color.parseColor("#0b1324"));
+                  window.getDecorView().setBackgroundColor(Color.parseColor("#070d19"));
+
+                  WindowInsetsControllerCompat controller =
+                      WindowCompat.getInsetsController(window, window.getDecorView());
+                  if (controller != null) {
+                      controller.setAppearanceLightStatusBars(false);
+                      controller.setAppearanceLightNavigationBars(false);
+                  }
+
+                  final View decorView = window.getDecorView();
+                  ViewCompat.setOnApplyWindowInsetsListener(decorView, (v, insets) -> {
+                      WindowInsetsCompat result = ViewCompat.onApplyWindowInsets(v, insets);
+                      v.post(this::applySafeMargins);
+                      return result;
+                  });
+
+                  decorView.post(this::applySafeMargins);
+                  decorView.getViewTreeObserver().addOnGlobalLayoutListener(this::applySafeMargins);
+              }
+
+              private void applySafeMargins() {
+                  Window window = getWindow();
+                  if (window == null) return;
+                  View decorView = window.getDecorView();
+                  View contentObj = findViewById(android.R.id.content);
+                  if (!(contentObj instanceof ViewGroup)) return;
+                  ViewGroup contentView = (ViewGroup) contentObj;
+                  int childCount = contentView.getChildCount();
+                  if (childCount == 0) return;
+
+                  int targetTop = 0;
+                  int targetBottom = 0;
+                  int targetLeft = 0;
+                  int targetRight = 0;
+
+                  WindowInsetsCompat rootInsets = ViewCompat.getRootWindowInsets(decorView);
+                  if (rootInsets != null) {
+                      Insets sysBars = rootInsets.getInsets(
+                          WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                      );
+                      Insets statusIgnoring = rootInsets.getInsetsIgnoringVisibility(
+                          WindowInsetsCompat.Type.statusBars() | WindowInsetsCompat.Type.displayCutout()
+                      );
+                      targetTop = Math.max(sysBars.top, statusIgnoring.top);
+                      targetBottom = sysBars.bottom;
+                      targetLeft = sysBars.left;
+                      targetRight = sysBars.right;
+                  }
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                      WindowInsets rawInsets = decorView.getRootWindowInsets();
+                      if (rawInsets != null) {
+                          DisplayCutout cutout = rawInsets.getDisplayCutout();
+                          if (cutout != null) {
+                              targetTop = Math.max(targetTop, cutout.getSafeInsetTop());
+                              targetBottom = Math.max(targetBottom, cutout.getSafeInsetBottom());
+                              targetLeft = Math.max(targetLeft, cutout.getSafeInsetLeft());
+                              targetRight = Math.max(targetRight, cutout.getSafeInsetRight());
+                          }
+                      }
+                  }
+
+                  int statusResId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                  if (statusResId > 0) {
+                      targetTop = Math.max(targetTop, getResources().getDimensionPixelSize(statusResId));
+                  }
+
+                  if (targetTop == 0) {
+                      targetTop = Math.round(28f * getResources().getDisplayMetrics().density);
+                  }
+
+                  int[] loc = new int[2];
+                  contentView.getLocationOnScreen(loc);
+                  int contentTopOnScreen = loc[1];
+                  int neededTop = Math.max(0, targetTop - contentTopOnScreen);
+
+                  int decorHeight = decorView.getHeight();
+                  int contentBottomOnScreen = contentTopOnScreen + contentView.getHeight();
+                  int neededBottom;
+                  if (decorHeight > 0 && contentView.getHeight() > 0) {
+                      int safeBottomY = decorHeight - targetBottom;
+                      neededBottom = Math.max(0, contentBottomOnScreen - safeBottomY);
+                  } else {
+                      neededBottom = targetBottom;
+                  }
+
+                  for (int i = 0; i < childCount; i++) {
+                      View child = contentView.getChildAt(i);
+                      if (child == null) continue;
+                      ViewGroup.LayoutParams rawLp = child.getLayoutParams();
+                      if (rawLp instanceof ViewGroup.MarginLayoutParams) {
+                          ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rawLp;
+                          if (lp.topMargin != neededTop ||
+                              lp.bottomMargin != neededBottom ||
+                              lp.leftMargin != targetLeft ||
+                              lp.rightMargin != targetRight) {
+                              lp.topMargin = neededTop;
+                              lp.bottomMargin = neededBottom;
+                              lp.leftMargin = targetLeft;
+                              lp.rightMargin = targetRight;
+                              child.setLayoutParams(lp);
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+
+      - name: Configure Unlimited Identity & Build APK
+        run: |
+          chmod +x android/gradlew
+          sed -i 's/applicationId "[^"]*"/applicationId "com.ekohunter.unlimited"/g' android/app/build.gradle
+          sed -i 's|<string name="app_name">[^<]*</string>|<string name="app_name">EkoHunter Unlimited</string>|g' android/app/src/main/res/values/strings.xml
+          sed -i 's|<string name="title_activity_main">[^<]*</string>|<string name="title_activity_main">EkoHunter Unlimited</string>|g' android/app/src/main/res/values/strings.xml
+          (cd android && ./gradlew assembleDebug --no-daemon)
+          mkdir -p dist_unlimited
+          cp android/app/build/outputs/apk/debug/*.apk dist_unlimited/EkoHunter-Unlimited-PRO-v4.apk
+
+      - name: Upload Unlimited PRO APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EkoHunter-UNLIMITED-PRO-APK
+          path: dist_unlimited/*.apk
