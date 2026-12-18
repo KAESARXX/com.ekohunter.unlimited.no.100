@@ -1,0 +1,23 @@
+{
+  "name": "ekohunter-global-pro",
+  "version": "2.0.0",
+  "description": "EkoHunter Global B2B Lead Finder for Eko-Okna Dealers & Installers",
+  "main": "www/index.html",
+  "scripts": {
+    "cap:init": "npx cap init EkoHunter com.ekohunter.globalpro --web-dir www",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^6.0.0",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/http": "^0.0.1",
+    "@capacitor/preferences": "^6.0.2",
+    "@capacitor/share": "^6.0.1",
+    "cordova-plugin-purchase": "^13.11.1",
+    "docx": "^8.5.0"
+  }
+}
