@@ -1,0 +1,11 @@
+{
+  "appId": "com.ekohunter.globalpro",
+  "appName": "EkoHunter Global",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
