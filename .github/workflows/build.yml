@@ -16,6 +16,73 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Auto-Fix Folder Structure & Clean Capacitor 6 Config
+        run: |
+          mkdir -p www
+          for base in index.html styles.css i18n.js app.js markets.js docx-builder.js; do
+            name="${base%.*}"
+            ext="${base##*.}"
+            if [ ! -f "www/$base" ]; then
+              if [ -f "$base" ]; then
+                cp "$base" "www/$base"
+                echo "Spostato $base -> www/$base"
+              else
+                found=$(find . -maxdepth 3 -type f -name "${name}*.${ext}" ! -path "./node_modules/*" ! -path "./.git/*" | head -n 1)
+                if [ -n "$found" ]; then
+                  cp "$found" "www/$base"
+                  echo "Recuperato $found -> www/$base"
+                fi
+              fi
+            fi
+          done
+
+          cat << 'EOF' > package.json
+          {
+            "name": "ekohunter-unlimited-pro",
+            "version": "4.0.0",
+            "description": "EkoHunter Unlimited PRO B2B Lead Finder",
+            "main": "www/index.html",
+            "scripts": {
+              "cap:sync": "npx cap sync android"
+            },
+            "dependencies": {
+              "@capacitor/android": "^6.1.2",
+              "@capacitor/app": "^6.0.1",
+              "@capacitor/cli": "^6.1.2",
+              "@capacitor/core": "^6.1.2",
+              "@capacitor/filesystem": "^6.0.1",
+              "@capacitor/preferences": "^6.0.2",
+              "@capacitor/share": "^6.0.1"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.ekohunter.unlimited",
+            "appName": "EkoHunter Unlimited",
+            "webDir": "www",
+            "bundledWebRuntime": false,
+            "plugins": {
+              "CapacitorHttp": {
+                "enabled": true
+              }
+            }
+          }
+          EOF
+
+          missing=""
+          for req in index.html styles.css i18n.js app.js markets.js docx-builder.js; do
+            if [ ! -f "www/$req" ]; then
+              missing="$missing $req"
+            fi
+          done
+          ls -la www/
+          if [ -n "$missing" ]; then
+            echo "::error::Mancano ancora questi file nel repository:$missing"
+            exit 1
+          fi
+
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
