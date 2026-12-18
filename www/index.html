@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>EkoHunter Unlimited</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <div id="toast" class="toast"></div>
+
+  <header class="app-header">
+    <div>
+      <div class="app-title" data-i18n="appTitle">EkoHunter Unlimited</div>
+      <div class="pro-sub-tag">APEX v8 • NO LIMITS</div>
+    </div>
+    <div id="statusBadge" class="status-pill" data-i18n="statusIdle">IDLE</div>
+  </header>
+
+  <main class="container">
+
+    <!-- TAB 1: HUNTER DASHBOARD -->
+    <section id="tabHunt" class="tab-view active">
+
+      <!-- Anti-Ban Status Card -->
+      <div class="card">
+        <div class="antiban-top">
+          <div>
+            <div class="antiban-title" data-i18n="antiBanTitle">Anti-Ban: APEX v8 PRO ENGINE</div>
+            <div class="antiban-sub">
+              <span data-i18n="ipUnlocks">IP Rotations:</span> <strong id="valIpUnlocks">0</strong> |
+              <span data-i18n="activeProxies">Active Routes:</span> <strong id="valActiveProxies">3</strong>
+            </div>
+          </div>
+          <div class="ip-box">
+            <div class="ip-label" data-i18n="exitIp">Exit IP:</div>
+            <div id="valExitIp" class="ip-val">...</div>
+          </div>
+        </div>
+
+        <div class="wave-stats">
+          APEX <strong id="valSpeed">0</strong> <span data-i18n="speedLabel">sites/min</span> |
+          <span id="valBatchCities">Ready</span>
+          (<span data-i18n="sitesRead">Sites scanned:</span> <strong id="valSitesRead">0</strong>)
+        </div>
+        <div class="wave-target">
+          <span data-i18n="targetWave">Target:</span> <span id="valTargetWave">-</span>
+        </div>
+      </div>
+
+      <!-- Country / Market Selector Card -->
+      <div class="card">
+        <label class="field-label" for="marketSelect" data-i18n="selectMarketLabel">Target Market & Legal Registry Filter</label>
+        <select id="marketSelect" class="select-box">
+          <option value="IT" data-i18n="marketIT">Italy (All Regions + Sicily & Sardinia) — P.IVA / SRL / SPA</option>
+          <option value="DE" data-i18n="marketDE">Germany (All 16 States) — USt-IdNr / HRB / GmbH</option>
+          <option value="FR_CLUSTER" data-i18n="marketFR_CLUSTER">France + Belgium + Switzerland — SIRET / TVA / CHE</option>
+          <option value="NL" data-i18n="marketNL">Netherlands (All 12 Provinces) — KvK / BTW / B.V.</option>
+          <option value="GB" data-i18n="marketGB">United Kingdom — VAT / Company Reg / Ltd</option>
+          <option value="US" data-i18n="marketUS">United States — EIN / License / LLC / Inc</option>
+        </select>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="strictVerifiedCheck" checked />
+          <span data-i18n="verifiedOnlyToggle">Strict Mode: Save ONLY registered B2B companies (VAT / KvK / Tax ID)</span>
+        </label>
+      </div>
+
+      <!-- Control Buttons -->
+      <div class="btn-row-2">
+        <button id="btnStartHunt" class="btn btn-start" data-i18n="btnStart">START HUNTING</button>
+        <button id="btnStopDocx" class="btn btn-stop" data-i18n="btnStopDocx">STOP & CREATE DOCX</button>
+      </div>
+
+      <button id="btnRotateIp" class="btn btn-blue" data-i18n="btnRotateIp">UNLOCK / ROTATE IP ROUTE NOW</button>
+      <button id="btnExportArchive" class="btn btn-purple" data-i18n="btnExportAll">EXPORT FULL ARCHIVE (0 COMPANIES)</button>
+
+      <!-- 4 Counter Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div id="statSession" class="stat-num green">0</div>
+          <div class="stat-label" data-i18n="statSessionLeads">SESSION CLIENTS</div>
+        </div>
+        <div class="stat-card">
+          <div id="statCorporate" class="stat-num amber">0</div>
+          <div class="stat-label" data-i18n="statCorporateLeads">VERIFIED B2B / VAT</div>
+        </div>
+        <div class="stat-card">
+          <div id="statArchive" class="stat-num cyan">0</div>
+          <div class="stat-label" data-i18n="statTotalArchive">TOTAL ARCHIVE</div>
+        </div>
+        <div class="stat-card">
+          <div id="statRemembered" class="stat-num cyan">0</div>
+          <div class="stat-label" data-i18n="statRememberedSites">REMEMBERED SITES</div>
+        </div>
+      </div>
+
+      <!-- Live Qualified Leads -->
+      <div class="card">
+        <div class="leads-header" data-i18n="qualifiedHeader">Latest Qualified B2B Clients</div>
+        <div id="leadsContainer"></div>
+      </div>
+
+    </section>
+
+    <!-- TAB 2: ARCHIVIO & CRM (RICERCA, FILTRO PER STATO, CONTATTO RAPIDO & EXPORT EXCEL/WORD) -->
+    <section id="tabArchive" class="tab-view">
+      <div class="card">
+        <div class="archive-top-row">
+          <h2 style="font-size:1.1rem;color:#38bdf8;" data-i18n="archiveTitle">B2B Archive & Quick CRM</h2>
+          <span id="archiveCountLabel" class="count-pill">0</span>
+        </div>
+
+        <input type="text" id="archiveSearchInput" class="input-box" placeholder="Search company, city, VAT, email..." />
+
+        <select id="archiveMarketFilter" class="select-box" style="margin-bottom:12px;">
+          <option value="ALL" data-i18n="filterAllMarkets">🌍 All Countries / Markets</option>
+          <option value="IT">🇮🇹 IT — Italy & Islands</option>
+          <option value="DE">🇩🇪 DE — Germany</option>
+          <option value="FR+BE+CH">🇫🇷🇧🇪🇨🇭 FR+BE+CH — France + Belgium + Switzerland</option>
+          <option value="NL">🇳🇱 NL — Netherlands</option>
+          <option value="GB">🇬🇧 GB — United Kingdom</option>
+          <option value="US">🇺🇸 US — United States</option>
+        </select>
+
+        <div class="btn-row-2" style="margin-bottom:0;">
+          <button id="btnExportFilteredDocx" class="btn btn-purple" style="margin-bottom:0;font-size:0.82rem;" data-i18n="btnExportDocxShort">📄 EXPORT DOCX</button>
+          <button id="btnExportFilteredCsv" class="btn btn-start" style="font-size:0.82rem;" data-i18n="btnExportCsvShort">📊 EXPORT EXCEL (.CSV)</button>
+        </div>
+      </div>
+
+      <div id="archiveListContainer"></div>
+    </section>
+
+    <!-- TAB 3: SETTINGS & USER GUIDE -->
+    <section id="tabSettings" class="tab-view">
+      <div class="card">
+        <h2 style="font-size:1.1rem;margin-bottom:14px;color:#38bdf8;" data-i18n="settingsTitle">Settings & Configuration</h2>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label" for="langSelect" data-i18n="langLabel">Application Language</label>
+          <select id="langSelect" class="select-box">
+            <option value="en">🇬🇧 English (Default)</option>
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="de">🇩🇪 Deutsch</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label" for="speedSelect" data-i18n="speedSettingLabel">Anti-Ban Pacing Mode</label>
+          <select id="speedSelect" class="select-box">
+            <option value="safe" data-i18n="speedSafe">Balanced Safe (10-14 sites/min — Recommended)</option>
+            <option value="stealth" data-i18n="speedStealth">Ultra Stealth (5-8 sites/min — Lowest Block Risk)</option>
+            <option value="fast" data-i18n="speedFast">Fast Burst (16-20 sites/min — Frequent Rotation)</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <label class="field-label" for="customKeywordInput" data-i18n="customKeywordLabel">Optional Extra Keyword Boost</label>
+          <input type="text" id="customKeywordInput" class="input-box" style="margin-bottom:5px;" placeholder="Ex: Aluplast, Gealan, Schuco, pergola..." />
+          <div class="small-hint" data-i18n="customKeywordHint">Added automatically to every search wave. Leave empty for full Eko-Okna catalog.</div>
+        </div>
+
+        <div class="btn-row-2" style="margin-bottom:0;">
+          <button id="btnClearCache" class="btn" style="background:#1e293b;font-size:0.8rem;" data-i18n="clearCacheBtn">Clear Remembered URLs</button>
+          <button id="btnClearLeads" class="btn" style="background:#3f1d2b;font-size:0.8rem;" data-i18n="clearLeadsBtn">Reset Archive</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:1.02rem;color:#34d399;margin-bottom:12px;" data-i18n="guideTitle">📖 Official User Guide</h3>
+        <ul id="guideStepsList" class="guide-list"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-target="tabHunt">
+      <span>🎯</span>
+      <span data-i18n="navHunt">Hunter</span>
+    </button>
+    <button class="nav-btn" data-target="tabArchive">
+      <span>📂</span>
+      <span data-i18n="navArchive">Archive & CRM</span>
+    </button>
+    <button class="nav-btn" data-target="tabSettings">
+      <span>⚙️</span>
+      <span data-i18n="navSettings">Settings & Guide</span>
+    </button>
+  </nav>
+
+  <script src="i18n.js"></script>
+  <script src="markets.js"></script>
+  <script src="docx-builder.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
